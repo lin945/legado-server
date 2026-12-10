@@ -19,19 +19,21 @@ export type ReaderSnapshot = {
 /**
  * 快照能否安全恢复。
  *
- * 两条硬要求：
+ * 三条硬要求：
  *   1. `book.details` 必须是对象 —— `ReaderScreen` 渲染第一行就是
  *      `currentBook.details.name`，缺 details 的快照恢复后直接 TypeError 整屏报错；
  *      更糟的是此时 `reader` 非空，`main.tsx` 里「快照被拒就清掉」的 effect 会跳过，
  *      坏快照永远清不掉（比 0 章事故更彻底的永久锁死，审查 P2-B）。
  *   2. `book.chapters` 必须是**非空数组** —— 0 章快照恢复出来只会把阅读器带进
  *      `chapter === undefined` 的空态（更早的版本则是整屏 TypeError）。
+ *   3. `index` 必须是整数 —— 越界整数仍交给阅读器夹取。
  *
  * 缺字段、空数组、null、坏 JSON 都视为不可恢复。
  */
 export function isRestorableReaderSnapshot(value: unknown): value is ReaderSnapshot {
   if (typeof value !== 'object' || value === null) return false
-  const snapshot = value as { book?: unknown }
+  const snapshot = value as { book?: unknown; index?: unknown }
+  if (typeof snapshot.index !== 'number' || !Number.isInteger(snapshot.index)) return false
   if (typeof snapshot.book !== 'object' || snapshot.book === null) return false
   const book = snapshot.book as { chapters?: unknown; details?: unknown }
   if (typeof book.details !== 'object' || book.details === null || Array.isArray(book.details)) return false
