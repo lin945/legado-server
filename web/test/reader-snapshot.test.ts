@@ -67,3 +67,18 @@ test('reader snapshot - null / 非对象 / 坏 JSON 都不可恢复', () => {
   assert.equal(readReaderSnapshot('{"book":null}'), null)
   assert.equal(readReaderSnapshot(JSON.stringify({ book: book([chapter(0)]), index: 3 }))?.index, 3)
 })
+
+test('reader snapshot - 缺失或非整数的章节索引不可恢复', () => {
+  const base = { book: book([chapter(0), chapter(1)]) }
+  for (const fields of [{}, { index: 'abc' }, { index: '1' }, { index: null }, { index: 0.5 }, { index: true }]) {
+    const raw = JSON.stringify({ ...base, ...fields })
+    assert.equal(readReaderSnapshot(raw), null, raw)
+  }
+})
+
+test('reader snapshot - 保留整数索引，越界交给阅读器夹取', () => {
+  for (const index of [0, 1, -1, 9]) {
+    const raw = JSON.stringify({ book: book([chapter(0), chapter(1)]), index })
+    assert.equal(readReaderSnapshot(raw)?.index, index)
+  }
+})
